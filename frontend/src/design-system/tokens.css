@@ -1,0 +1,52 @@
+:root {
+  /* Palette — Swiss Editorial Architectural */
+  --bg-canvas: #f7f6f2;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #efece4;
+  --bg-code: #181816;
+  --bg-code-header: #21201d;
+
+  --border-hairline: #ddd8cc;
+  --border-strong: #c5bfb0;
+  --border-ink: #141413;
+
+  --ink-primary: #141413;
+  --ink-secondary: #525049;
+  --ink-muted: #78756c;
+  --ink-inverse: #f7f6f2;
+
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-soft: #fef3e7;
+
+  --status-online: #15803d;
+  --status-online-bg: #eef7f1;
+  --status-offline: #b91c1c;
+  --status-offline-bg: #fdf0f0;
+  --status-degraded: #b45309;
+  --status-degraded-bg: #fef3e7;
+  --status-checking: #78756c;
+  --status-checking-bg: #efece4;
+
+  /* Typography */
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii — crisp architectural */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-pill: 999px;
+
+  /* Layout & Spacing */
+  --container-max: 1200px;
+  --gutter: clamp(20px, 4vw, 40px);
+  --section-py: clamp(64px, 8vw, 108px);
+  --nav-height: 68px;
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 160ms;
+  --duration-base: 260ms;
+}

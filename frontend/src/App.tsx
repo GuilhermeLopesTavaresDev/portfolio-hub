@@ -1,16 +1,36 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArchitectureSection } from './components/ArchitectureSection';
 import { CaseStudyDrawer } from './components/CaseStudyDrawer';
+import { HeroTelemetryCard } from './components/HeroTelemetryCard';
+import { ProjectCard } from './components/ProjectCard';
 import { RecruiterContactForm } from './components/RecruiterContactForm';
+import { ButtonLink } from './components/ui/Button';
+import { SectionHeader } from './components/ui/SectionHeader';
+import { TopNav } from './components/ui/TopNav';
 import { FALLBACK_PROJECTS } from './data/fallbackProjects';
 import { fetchLiveHealth, fetchProjetos } from './services/api';
 import { HealthProbe, Projeto, ServiceHealthStatus } from './types/portfolio';
 
-function formatStatusLabel(status: ServiceHealthStatus): string {
-  if (status === 'online') return 'Online';
-  if (status === 'degraded') return 'Degradado';
-  if (status === 'offline') return 'Offline';
-  return 'Verificando';
+function deriveClusterSummary(
+  healthMap: Record<string, HealthProbe>,
+  healthLoaded: boolean
+): { status: ServiceHealthStatus; label: string; latencyMs?: number } {
+  const probes = Object.values(healthMap);
+  if (!healthLoaded) {
+    return { status: 'checking', label: 'Cluster Mac' };
+  }
+  const onlineProbes = probes.filter((item) => item.status === 'online');
+  if (onlineProbes.length > 0) {
+    const avgLatency = Math.round(
+      onlineProbes.reduce((acc, item) => acc + item.latencyMs, 0) / onlineProbes.length
+    );
+    return {
+      status: 'online',
+      label: `Mac · ${onlineProbes.length}/${probes.length} online`,
+      latencyMs: avgLatency,
+    };
+  }
+  return { status: 'offline', label: 'Cluster Mac offline' };
 }
 
 export function App() {
@@ -53,185 +73,95 @@ export function App() {
     };
   }, []);
 
-  const onlineServicesCount = useMemo(
-    () => Object.values(healthMap).filter((item) => item.status === 'online').length,
-    [healthMap]
+  const clusterSummary = useMemo(
+    () => deriveClusterSummary(healthMap, healthLoaded),
+    [healthMap, healthLoaded]
   );
 
   return (
     <>
-      <header className="site-header">
-        <div className="container header-inner">
-          <a href="#top" className="brand-mark">
-            <span className="brand-dot" />
-            <span>Guilherme Lopes</span>
-            <span className="brand-handle">/ portfolio-hub</span>
-          </a>
-
-          <nav className="nav-links" aria-label="Navegação principal">
-            <a href="#projetos">Projetos</a>
-            <a href="#arquitetura">Arquitetura & Mac</a>
-            <a href="#contato">Contato</a>
-            <a
-              href="https://github.com/GuilhermeLopesTavaresDev"
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-ghost"
-              style={{ padding: '7px 14px', fontSize: '0.82rem' }}
-            >
-              GitHub ↗
-            </a>
-          </nav>
-        </div>
-      </header>
+      <TopNav
+        clusterStatus={clusterSummary.status}
+        clusterLabel={clusterSummary.label}
+        clusterLatencyMs={clusterSummary.latencyMs}
+      />
 
       <main id="top">
         <section className="hero">
-          <div className="container">
-            <div className="hero-eyebrow">
-              <span className="pulse-indicator" />
-              <span>
-                GuilhermeLopesTavaresDev ·{' '}
-                {healthLoaded && onlineServicesCount > 0
-                  ? `${onlineServicesCount} serviço(s) online em tempo real`
-                  : 'Hub Central de Engenharia Full-Stack'}
-              </span>
-            </div>
-
-            <h1 className="hero-title">
-              Sistemas web construídos para <em>produção</em>, governança de SQL e operação real.
-            </h1>
-
-            <p className="hero-subtitle">
-              Engenheiro Full-Stack focado em TypeScript, Node.js, PostgreSQL e React. Este hub
-              conecta meus principais projetos — <strong>ConciliaFlow</strong>,{' '}
-              <strong>PulseDesk</strong> e <strong>Worm-Book</strong> — com monitoramento de saúde,
-              arquitetura auditável e self-hosting seguro no Mac.
-            </p>
-
-            <div className="hero-actions">
-              <a href="#projetos" className="btn btn-primary">
-                Explorar Projetos em Produção ↓
-              </a>
-              <a href="#arquitetura" className="btn btn-secondary">
-                Ver Arquitetura & Segurança
-              </a>
-              <a href="#contato" className="btn btn-ghost">
-                Falar com Guilherme
-              </a>
-            </div>
-
-            <div className="hero-metrics">
-              <div className="metric-card">
-                <div className="metric-label">SQL Governance</div>
-                <div className="metric-value">0% Inline SQL</div>
+          <div className="container hero__grid">
+            <div className="hero__editorial">
+              <div className="hero__kicker">
+                <span className="hero__kicker-rule" aria-hidden="true" />
+                <span>Engenharia Full-Stack · TypeScript &amp; PostgreSQL</span>
               </div>
-              <div className="metric-card">
-                <div className="metric-label">Ecossistema</div>
-                <div className="metric-value">3 Sistemas Conectados</div>
+
+              <h1 className="hero__title">
+                Problema Real → Arquitetura Limpa → <em>Produção Segura</em>.
+              </h1>
+
+              <p className="hero__bio">
+                Sou <strong>Guilherme Lopes Tavares</strong>, engenheiro de software focado em
+                sistemas transacionais e operacionais com <strong>Node.js</strong>,{' '}
+                <strong>PostgreSQL</strong> e <strong>React</strong>. Este hub conecta{' '}
+                <strong>ConciliaFlow</strong>, <strong>PulseDesk</strong> e{' '}
+                <strong>Worm-Book</strong> com telemetria real, SQL externo auditável e
+                hospedagem isolada no Mac.
+              </p>
+
+              <div className="hero__actions">
+                <ButtonLink href="#projetos" variant="primary">
+                  Ver Projetos em Produção ↓
+                </ButtonLink>
+                <ButtonLink href="#arquitetura" variant="secondary">
+                  Inspecionar Arquitetura
+                </ButtonLink>
+                <ButtonLink href="#contato" variant="ghost">
+                  Contato para Recrutadores →
+                </ButtonLink>
               </div>
-              <div className="metric-card">
-                <div className="metric-label">Infraestrutura</div>
-                <div className="metric-value">Docker + Cloudflare Tunnel</div>
-              </div>
-              <div className="metric-card">
-                <div className="metric-label">Segurança DB</div>
-                <div className="metric-value">internal_db_net Isolada</div>
+
+              <div className="hero__principles">
+                <div>
+                  <div className="hero__principle-label">Disciplina SQL</div>
+                  <div className="hero__principle-value">Zero SQL inline</div>
+                </div>
+                <div>
+                  <div className="hero__principle-label">Infraestrutura</div>
+                  <div className="hero__principle-value">Cloudflare Tunnel + Docker</div>
+                </div>
+                <div>
+                  <div className="hero__principle-label">Qualidade</div>
+                  <div className="hero__principle-value">Strict TS · ESLint · CI</div>
+                </div>
               </div>
             </div>
+
+            <HeroTelemetryCard healthMap={healthMap} healthLoaded={healthLoaded} />
           </div>
         </section>
 
         <section id="projetos" className="section">
           <div className="container">
-            <div className="section-header">
-              <div>
-                <div className="section-kicker">Vitrine Técnica</div>
-                <h2 className="section-title">Projetos em Produção</h2>
-              </div>
-              <p className="section-desc">
-                Cada sistema abaixo resolve um problema operacional concreto. Abra o estudo de caso
-                para inspecionar o fluxo <strong>Problema → Arquitetura → Solução</strong>.
-              </p>
-            </div>
+            <SectionHeader
+              eyebrow="01 — Projetos"
+              title="Projetos em Produção"
+              subtitle="Cada sistema resolve uma dor operacional concreta. Inspecione o resumo Problema → Solução no card ou abra o estudo de caso técnico completo."
+            />
 
-            <div className="projects-grid">
-              {projetos.map((projeto) => {
-                const probe = projeto.health_service_key
-                  ? healthMap[projeto.health_service_key]
-                  : undefined;
-
-                const badgeStatus: ServiceHealthStatus = projeto.health_service_key
-                  ? probe?.status ?? (healthLoaded ? 'offline' : 'checking')
-                  : 'online';
-
-                return (
-                  <article key={projeto.slug} className="project-card">
-                    <div>
-                      <div className="project-card-top">
-                        <span className="project-category">{projeto.categoria}</span>
-                        <span className="health-badge">
-                          <span className={`health-dot ${badgeStatus}`} />
-                          <span>
-                            {projeto.health_service_key
-                              ? `${formatStatusLabel(badgeStatus)}${
-                                  probe ? ` · ${probe.latencyMs}ms` : ''
-                                }`
-                              : 'Publicado'}
-                          </span>
-                        </span>
-                      </div>
-
-                      <h3 className="project-name">{projeto.nome}</h3>
-                      <p className="project-subtitle">{projeto.subtitulo}</p>
-                      <p className="project-summary">{projeto.resumo}</p>
-
-                      <div className="tag-list">
-                        {projeto.stack_tags.map((tag) => (
-                          <span key={tag} className="tag">
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="project-actions">
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => setSelectedProject(projeto)}
-                      >
-                        Estudo de Caso (Problema → Solução)
-                      </button>
-
-                      <div className="project-links-row">
-                        <a
-                          href={projeto.github_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="btn btn-secondary"
-                        >
-                          GitHub ↗
-                        </a>
-                        {projeto.demo_path ? (
-                          <a href={projeto.demo_path} className="btn btn-ghost">
-                            Demo ({projeto.demo_path})
-                          </a>
-                        ) : (
-                          <a
-                            href={projeto.github_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="btn btn-ghost"
-                          >
-                            Ver Código
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+            <div className="bento-grid">
+              {projetos.map((projeto, index) => (
+                <ProjectCard
+                  key={projeto.slug}
+                  projeto={projeto}
+                  index={index}
+                  featured={index === 0}
+                  probe={
+                    projeto.health_service_key ? healthMap[projeto.health_service_key] : undefined
+                  }
+                  healthLoaded={healthLoaded}
+                  onSelectCaseStudy={setSelectedProject}
+                />
+              ))}
             </div>
           </div>
         </section>
@@ -241,9 +171,9 @@ export function App() {
       </main>
 
       <footer className="site-footer">
-        <div className="container footer-inner">
-          <span>© {new Date().getFullYear()} Guilherme Lopes Tavares Dev · Portfolio Hub</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
+        <div className="container site-footer__inner">
+          <span>© {new Date().getFullYear()} Guilherme Lopes Tavares — Portfolio Hub</span>
+          <span className="site-footer__stack">
             TypeScript · PostgreSQL · React 19 · Docker · Cloudflare Tunnel
           </span>
         </div>

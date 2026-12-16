@@ -1,134 +1,200 @@
 import { useState } from 'react';
+import { SectionHeader } from './ui/SectionHeader';
+
+type ArchitectureTabId = 'modular' | 'sql' | 'mac-security';
 
 interface ArchitectureTab {
-  id: string;
+  id: ArchitectureTabId;
   label: string;
   title: string;
   description: string;
   bullets: string[];
-  code: string;
+  codeTitle?: string;
+  codeLang?: string;
 }
 
 const ARCH_TABS: ArchitectureTab[] = [
   {
-    id: 'layout',
-    label: 'Estrutura Backend',
-    title: 'Separação estrita por responsabilidade',
+    id: 'modular',
+    label: 'Estrutura Modular',
+    title: 'Fronteiras explícitas por módulo de domínio',
     description:
-      'Cada módulo de domínio segue o mesmo contrato físico de diretórios — controllers enxutos, services desacoplados, repositories sem SQL inline e schemas Zod nas fronteiras.',
+      'Todos os sistemas compartilham a mesma disciplina física de diretórios: controllers finos, services desacoplados, repositories puros e validação Zod nas bordas HTTP.',
     bullets: [
-      'Rotas HTTP isolam validação, autenticação JWT e rate limit antes do controller.',
-      'Erros centralizados com AppError e formatação Zod sem vazar stack trace em produção.',
-      'Rastreabilidade completa com x-request-id (UUID) e logs estruturados via Pino.',
+      'Rotas isolam autenticação JWT, validação Zod e rate limiting antes do controller.',
+      'Erros tratados de forma centralizada com AppError sem expor stack trace em produção.',
+      'Observabilidade ponta a ponta via x-request-id (UUID) e logs estruturados em Pino.',
     ],
-    code: `backend/src/
-├── config/          # env.ts (Zod) + database.ts (Pool & TX)
-├── plugins/         # helmet, cors, rate-limit, request-id, errors
-├── logs/            # pino logger -> stdout + logs/app.log
-├── notifications/   # dispatcher interno para alertas e contato
-└── modules/
-    ├── users/       # JWT + scrypt + auth.middleware
-    ├── logs/        # audit_logs + HTTP request logger
-    ├── notifications/
-    └── portfolio_hub/
-        ├── controllers/  ├── services/    ├── repositories/
-        ├── middlewares/  ├── schemas/     ├── routes/
-        ├── templates/    ├── utils/       └── sql/`,
+    codeTitle: 'backend/src/ — árvore de módulos',
+    codeLang: 'tree',
   },
   {
     id: 'sql',
-    label: 'Governança SQL',
-    title: 'Zero Inline SQL garantido em build e CI',
+    label: 'Governança SQL (.sql por tela)',
+    title: 'Zero SQL inline validado automaticamente no CI',
     description:
-      'Toda consulta SQL vive em arquivos .sql dedicados com colunas explícitas e parâmetros posicionais ($1, $2), carregados com cache em memória pelo sql-loader.',
+      'Cada consulta vive em um arquivo .sql dedicado com colunas explícitas e parâmetros posicionais ($1, $2), carregado com cache em memória pelo sql-loader.',
     bullets: [
-      'check-no-inline-sql.mjs bloqueia o build caso qualquer query apareça em arquivos .ts.',
-      'copy-sql.mjs replica toda a árvore .sql de src/ para dist/ preservando caminhos.',
-      'Migrations versionadas (001_init.sql, 002_seed.sql) executadas de forma idempotente.',
+      'check-no-inline-sql.mjs bloqueia o pipeline se qualquer query surgir em arquivos .ts.',
+      'copy-sql.mjs replica a árvore .sql de src/ para dist/ preservando o mapeamento.',
+      '71 queries .sql organizadas por módulo/tela nos 3 projetos em produção.',
     ],
-    code: `$ npm run check:sql
-[check-no-inline-sql] OK: scanned 41 .ts file(s), 0 inline SQL statements found.
-
-$ npm run build
-> tsc && node scripts/copy-sql.mjs
-[copy-sql] Copied 17 .sql file(s) from src/ to dist/.
-
--- modules/portfolio_hub/sql/projetos/get_projeto_by_slug.sql
-SELECT id, slug, nome, subtitulo, problema, arquitetura, solucao
-FROM projetos
-WHERE slug = $1
-LIMIT 1;`,
-  },
-  {
-    id: 'cicd',
-    label: 'Pipeline CI/CD',
-    title: 'Validação contínua antes de chegar ao servidor',
-    description:
-      'Cada push e pull request passa por verificação estática de tipos, guarda de SQL, suíte de testes Vitest/Supertest e validação de build do frontend.',
-    bullets: [
-      'TypeScript em modo strict no backend e no frontend React 19.',
-      'Testes automatizados cobrindo contratos Zod, sql-loader, health probes e rotas HTTP.',
-      'Script deploy-mac.sh automatiza pull, build multi-stage, migrations e healthcheck final.',
-    ],
-    code: `# .github/workflows/ci.yml
-jobs:
-  backend-verify:
-    steps:
-      - run: npm ci
-      - run: npm run check:sql
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-
-  frontend-verify:
-    steps:
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build`,
+    codeTitle: 'get_projeto_by_slug.sql & CI SQL Guard',
+    codeLang: 'sql',
   },
   {
     id: 'mac-security',
-    label: 'Mac + Cloudflare Tunnel',
-    title: 'Self-hosting seguro sem abrir portas no roteador',
+    label: 'Blindagem no Mac (Zero Portas)',
+    title: 'Self-hosting endurecido sem abrir portas no roteador',
     description:
-      'Os três sistemas rodam juntos em um Mac dedicado com isolamento real de rede Docker, bancos segregados por usuário e exposição exclusiva via túnel autenticado.',
+      'Portfolio Hub, ConciliaFlow e PulseDesk rodam no Mac dedicado atrás de túnel outbound autenticado da Cloudflare, proxy reverso Nginx e rede Docker interna isolada.',
     bullets: [
-      'Zero port forwarding: cloudflared abre túnel outbound até a borda da Cloudflare.',
-      'PostgreSQL conectado apenas à rede internal_db_net (internal: true), sem porta 5432 no host.',
-      'Três bancos independentes (portfolio_hub, concilia_flow, pulse_desk) com credenciais próprias.',
+      'Zero port forwarding no roteador doméstico: apenas tráfego outbound via cloudflared.',
+      'PostgreSQL conectado exclusivamente à rede internal_db_net (internal: true), sem porta 5432 no host.',
+      'Três bancos segregados (portfolio_hub, concilia_flow, pulse_desk) com credenciais independentes.',
     ],
-    code: `Internet ──► Cloudflare Edge ══(Outbound Tunnel)══► cloudflared
-                                                        │
-                                                        ▼
-                                            nginx (hardened proxy)
-                                       ┌─────────┼──────────────┐
-                                       ▼         ▼              ▼
-                                     / (Hub)  /concilia       /pulse
-                                       │         │              │
-                              ═════════╧═════════╧══════════════╧═════════
-                              internal_db_net (internal: true, no host port)
-                                                 │
-                                    PostgreSQL 16 (3 DBs / 3 users)`,
   },
 ];
 
+const TOPOLOGY_STEPS = [
+  {
+    step: '01 · Origem',
+    name: 'Internet (HTTPS / TLS 1.3)',
+    detail: 'Domínio público + HSTS',
+    isolated: false,
+  },
+  {
+    step: '02 · Borda',
+    name: 'Cloudflare WAF & Edge',
+    detail: 'Rate limit + proteção DDoS',
+    isolated: false,
+  },
+  {
+    step: '03 · Túnel',
+    name: 'Cloudflare Tunnel (cloudflared)',
+    detail: 'Conexão outbound · 0 portas abertas',
+    isolated: false,
+  },
+  {
+    step: '04 · Proxy',
+    name: 'Nginx Hardened Reverse Proxy',
+    detail: '/ (Hub) · /concilia · /pulse',
+    isolated: false,
+  },
+  {
+    step: '05 · Dados',
+    name: 'Docker internal_db_net → PostgreSQL 16',
+    detail: 'internal: true · 3 DBs / 3 users',
+    isolated: true,
+  },
+];
+
+function ModularCodeBlock() {
+  return (
+    <div className="code-window">
+      <div className="code-window__bar">
+        <span>backend/src/ — estrutura modular</span>
+        <span>TypeScript · strict</span>
+      </div>
+      <pre className="code-window__pre">
+        <code>
+          <span className="code-token--keyword">backend/src/</span>
+          {'\n├── config/          '}
+          <span className="code-token--comment"># env.ts (Zod) + database.ts (Pool &amp; TX)</span>
+          {'\n├── plugins/         '}
+          <span className="code-token--comment"># helmet, cors, rate-limit, request-id</span>
+          {'\n├── logs/            '}
+          <span className="code-token--comment"># pino logger -&gt; stdout + logs/app.log</span>
+          {'\n├── notifications/   '}
+          <span className="code-token--comment"># dispatcher interno de eventos</span>
+          {'\n└── modules/'}
+          {'\n    ├── users/       '}
+          <span className="code-token--comment"># JWT + scrypt + auth.middleware</span>
+          {'\n    ├── logs/        '}
+          <span className="code-token--comment"># audit_logs + HTTP request logger</span>
+          {'\n    └── portfolio_hub/'}
+          {'\n        ├── controllers/  ├── services/    ├── repositories/'}
+          {'\n        ├── middlewares/  ├── schemas/     ├── routes/'}
+          {'\n        └── '}
+          <span className="code-token--ok">sql/</span>
+          {'          '}
+          <span className="code-token--comment"># queries externas por tela</span>
+        </code>
+      </pre>
+    </div>
+  );
+}
+
+function SqlGovernanceCodeBlock() {
+  return (
+    <div className="code-window">
+      <div className="code-window__bar">
+        <span>modules/portfolio_hub/sql/projetos/get_projeto_by_slug.sql</span>
+        <span>PostgreSQL · CI Guard</span>
+      </div>
+      <pre className="code-window__pre">
+        <code>
+          <span className="code-token--comment">
+            {'-- Consulta isolada em arquivo .sql dedicado (sem SQL inline em .ts)\n'}
+          </span>
+          <span className="code-token--keyword">SELECT</span>
+          {' id, slug, nome, subtitulo, problema, arquitetura, solucao\n'}
+          <span className="code-token--keyword">FROM</span>
+          {' projetos\n'}
+          <span className="code-token--keyword">WHERE</span>
+          {' slug = $1\n'}
+          <span className="code-token--keyword">LIMIT</span>
+          {' 1;\n\n'}
+          <span className="code-token--comment">{'# Saída real do guardião no pipeline CI\n'}</span>
+          {'$ npm run check:sql\n'}
+          <span className="code-token--ok">
+            {'[check-no-inline-sql] OK: scanned 41 .ts file(s), 0 inline SQL statements found.'}
+          </span>
+          {'\n$ npm run build\n'}
+          <span className="code-token--ok">
+            {'[copy-sql] Copied 17 .sql file(s) from src/ to dist/.'}
+          </span>
+        </code>
+      </pre>
+    </div>
+  );
+}
+
+function MacTopologyDiagram() {
+  return (
+    <div className="topology-flow" aria-label="Fluxo de rede segura no Mac">
+      {TOPOLOGY_STEPS.map((node, idx) => (
+        <div key={node.step}>
+          <div className={`topology-node ${node.isolated ? 'topology-node--isolated' : ''}`}>
+            <div>
+              <div className="topology-node__step">{node.step}</div>
+              <div className="topology-node__name">{node.name}</div>
+            </div>
+            <div className="topology-node__detail">{node.detail}</div>
+          </div>
+          {idx < TOPOLOGY_STEPS.length - 1 && (
+            <div className="topology-arrow" aria-hidden="true">
+              ↓
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ArchitectureSection() {
-  const [activeId, setActiveId] = useState<string>(ARCH_TABS[0].id);
+  const [activeId, setActiveId] = useState<ArchitectureTabId>('modular');
   const current = ARCH_TABS.find((tab) => tab.id === activeId) ?? ARCH_TABS[0];
 
   return (
     <section id="arquitetura" className="section">
       <div className="container">
-        <div className="section-header">
-          <div>
-            <div className="section-kicker">Engenharia & Infraestrutura</div>
-            <h2 className="section-title">Arquitetura & Segurança no Mac</h2>
-          </div>
-          <p className="section-desc">
-            Decisões reais de produção aplicadas de ponta a ponta: da disciplina de pastas e SQL
-            auditável ao isolamento de rede via Docker e Cloudflare Tunnel.
-          </p>
-        </div>
+        <SectionHeader
+          eyebrow="02 — Arquitetura"
+          title="Arquitetura &amp; Hospedagem Segura no Mac"
+          subtitle="Decisões reais de engenharia aplicadas de ponta a ponta: disciplina de pastas, governança estrita de SQL em arquivos dedicados e isolamento de rede sem portas expostas."
+        />
 
         <div className="arch-tabs" role="tablist" aria-label="Pilares de arquitetura">
           {ARCH_TABS.map((tab) => (
@@ -137,7 +203,7 @@ export function ArchitectureSection() {
               type="button"
               role="tab"
               aria-selected={tab.id === activeId}
-              className={`arch-tab ${tab.id === activeId ? 'active' : ''}`}
+              className={`arch-tab ${tab.id === activeId ? 'arch-tab--active' : ''}`}
               onClick={() => setActiveId(tab.id)}
             >
               {tab.label}
@@ -146,18 +212,21 @@ export function ArchitectureSection() {
         </div>
 
         <div className="arch-panel" role="tabpanel">
-          <div>
-            <h3>{current.title}</h3>
-            <p>{current.description}</p>
-            <ul className="arch-bullets">
+          <div className="arch-panel__copy">
+            <h3 className="arch-panel__title">{current.title}</h3>
+            <p className="arch-panel__desc">{current.description}</p>
+            <ul className="arch-panel__bullets">
               {current.bullets.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
-          <pre className="code-block">
-            <code>{current.code}</code>
-          </pre>
+
+          <div className="arch-panel__visual">
+            {activeId === 'modular' && <ModularCodeBlock />}
+            {activeId === 'sql' && <SqlGovernanceCodeBlock />}
+            {activeId === 'mac-security' && <MacTopologyDiagram />}
+          </div>
         </div>
       </div>
     </section>

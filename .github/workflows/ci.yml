@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (SQL Guard, Typecheck, Tests, Build)
+    name: Backend (SQL Guard, Lint, Typecheck, Tests, Build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -30,6 +30,9 @@ jobs:
       - name: Verify zero inline SQL
         run: npm run check:sql
 
+      - name: Run ESLint
+        run: npm run lint
+
       - name: TypeScript typecheck
         run: npm run typecheck
 
@@ -40,7 +43,7 @@ jobs:
         run: npm run build
 
   frontend:
-    name: Frontend (Typecheck & Production Build)
+    name: Frontend (Lint, Typecheck & Production Build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -58,6 +61,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
 
       - name: TypeScript typecheck
         run: npm run typecheck

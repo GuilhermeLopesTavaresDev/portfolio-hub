@@ -1,5 +1,12 @@
 import { FormEvent, useState } from 'react';
 import { submitContato } from '../services/api';
+import { Button, ButtonLink } from './ui/Button';
+import { SectionHeader } from './ui/SectionHeader';
+
+interface FormFeedback {
+  type: 'success' | 'error';
+  text: string;
+}
 
 export function RecruiterContactForm() {
   const [nome, setNome] = useState('');
@@ -8,9 +15,7 @@ export function RecruiterContactForm() {
   const [assunto, setAssunto] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
-    null
-  );
+  const [feedback, setFeedback] = useState<FormFeedback | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,7 +24,7 @@ export function RecruiterContactForm() {
     if (nome.trim().length < 2 || mensagem.trim().length < 10) {
       setFeedback({
         type: 'error',
-        text: 'Preencha seu nome e uma mensagem com pelo menos 10 caracteres.',
+        text: 'Informe seu nome e uma mensagem com pelo menos 10 caracteres.',
       });
       return;
     }
@@ -53,43 +58,42 @@ export function RecruiterContactForm() {
   }
 
   return (
-    <section id="contato" className="section" style={{ borderBottom: 'none' }}>
+    <section id="contato" className="section">
       <div className="container">
-        <div className="section-header">
-          <div>
-            <div className="section-kicker">Contato Direto</div>
-            <h2 className="section-title">Contato para Recrutadores</h2>
-          </div>
-          <p className="section-desc">
-            Aberto a oportunidades como Engenheiro Full-Stack ou Backend. Mensagens enviadas aqui
-            são validadas via Zod, persistidas no PostgreSQL e disparam notificação interna imediata.
-          </p>
-        </div>
+        <SectionHeader
+          eyebrow="03 — Contato"
+          title="Contato para Recrutadores"
+          subtitle="Disponível para conversas técnicas e oportunidades como Engenheiro Full-Stack ou Backend. Toda mensagem é validada via Zod, salva em PostgreSQL e gera notificação interna imediata."
+        />
 
-        <div className="contact-layout">
+        <div className="contact-grid">
           <div className="contact-aside">
-            <div className="contact-info-box">
-              <h4>Fluxo desta requisição</h4>
-              <p>
-                <code>POST /api/contato</code> passa por rate limiting estrito, validação de schema
-                Zod, persistência via <code>create_mensagem.sql</code>, criação de notificação no
-                dispatcher e registro em <code>audit_logs</code>.
+            <div className="contact-card">
+              <div className="contact-card__eyebrow">Entrevista &amp; Código</div>
+              <h3 className="contact-card__title">Repositórios auditáveis</h3>
+              <p className="contact-card__text" style={{ marginBottom: 16 }}>
+                Todo o código-fonte, histórico de commits, scripts de governança SQL e pipelines de
+                CI/CD estão abertos para revisão técnica no GitHub.
               </p>
-            </div>
-            <div className="contact-info-box">
-              <h4>Repositórios & Código</h4>
-              <p style={{ marginBottom: 12 }}>
-                Explore o histórico de commits, arquitetura e pipelines de CI/CD diretamente no
-                GitHub.
-              </p>
-              <a
+              <ButtonLink
                 href="https://github.com/GuilhermeLopesTavaresDev"
                 target="_blank"
                 rel="noreferrer"
-                className="btn btn-secondary"
+                variant="secondary"
+                size="sm"
               >
                 github.com/GuilhermeLopesTavaresDev ↗
-              </a>
+              </ButtonLink>
+            </div>
+
+            <div className="contact-card">
+              <div className="contact-card__eyebrow">Pipeline desta Requisição</div>
+              <h3 className="contact-card__title">POST /api/contato</h3>
+              <p className="contact-card__text">
+                Passa por rate limiting dedicado, validação de schema <code>Zod</code>, persistência
+                via <code>create_mensagem.sql</code>, disparo no dispatcher de notificações e
+                trilha em <code>audit_logs</code>.
+              </p>
             </div>
           </div>
 
@@ -106,6 +110,7 @@ export function RecruiterContactForm() {
                   placeholder="Ex.: Ana Paula Ferreira"
                 />
               </div>
+
               <div className="form-field">
                 <label htmlFor="contato-email">E-mail corporativo *</label>
                 <input
@@ -130,6 +135,7 @@ export function RecruiterContactForm() {
                   placeholder="Opcional"
                 />
               </div>
+
               <div className="form-field">
                 <label htmlFor="contato-assunto">Assunto *</label>
                 <input
@@ -138,7 +144,7 @@ export function RecruiterContactForm() {
                   required
                   value={assunto}
                   onChange={(e) => setAssunto(e.target.value)}
-                  placeholder="Ex.: Oportunidade Full-Stack TypeScript"
+                  placeholder="Ex.: Vaga Full-Stack TypeScript"
                 />
               </div>
             </div>
@@ -157,7 +163,7 @@ export function RecruiterContactForm() {
 
             {feedback && (
               <div
-                className={`form-feedback ${feedback.type}`}
+                className={`form-feedback form-feedback--${feedback.type}`}
                 role={feedback.type === 'error' ? 'alert' : 'status'}
               >
                 {feedback.text}
@@ -165,9 +171,9 @@ export function RecruiterContactForm() {
             )}
 
             <div>
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
+              <Button type="submit" variant="primary" disabled={submitting}>
                 {submitting ? 'Enviando...' : 'Enviar Mensagem →'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
