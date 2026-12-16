@@ -1,0 +1,39 @@
+INSERT INTO projetos (
+  slug,
+  nome,
+  subtitulo,
+  categoria,
+  status_operacional,
+  resumo,
+  problema,
+  arquitetura,
+  solucao,
+  stack_tags,
+  github_url,
+  demo_path,
+  health_service_key,
+  destaque,
+  ordem
+)
+VALUES (
+  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
+)
+RETURNING
+  id,
+  slug,
+  nome,
+  subtitulo,
+  categoria,
+  status_operacional,
+  resumo,
+  problema,
+  arquitetura,
+  solucao,
+  stack_tags,
+  github_url,
+  demo_path,
+  health_service_key,
+  destaque,
+  ordem,
+  created_at,
+  updated_at;

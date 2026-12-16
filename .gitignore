@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.prod
+infra-mac/.env.prod
+backend/logs/*.log
+!backend/logs/.gitkeep
+.DS_Store
+coverage/

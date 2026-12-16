@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: portfolio-hub-postgres-local
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: portfolio_hub
+      POSTGRES_USER: portfolio_hub_user
+      POSTGRES_PASSWORD: portfolio_hub_pass
+    ports:
+      - '5432:5432'
+    volumes:
+      - portfolio_hub_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U portfolio_hub_user -d portfolio_hub']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  portfolio-hub-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: portfolio-hub-backend-local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      DATABASE_URL: postgres://portfolio_hub_user:portfolio_hub_pass@postgres:5432/portfolio_hub
+      JWT_SECRET: local-dev-portfolio-hub-jwt-secret-key-2026
+      CORS_ORIGIN: http://localhost:8080,http://localhost:5173
+      LOG_LEVEL: info
+      CONCILIA_HEALTH_URL: http://host.docker.internal:3001/health
+      PULSE_HEALTH_URL: http://host.docker.internal:3002/health
+    ports:
+      - '3000:3000'
+
+  portfolio-hub-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: portfolio-hub-frontend-local
+    restart: unless-stopped
+    depends_on:
+      - portfolio-hub-backend
+    ports:
+      - '8080:80'
+
+volumes:
+  portfolio_hub_pgdata:
